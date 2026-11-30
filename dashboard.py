@@ -181,6 +181,7 @@ def load():
     out["rev_at_risk"] = predictions["monthly_revenue_at_risk"]
 
     return out
+data = load()    
 
 
 # --------------------------------------------------
