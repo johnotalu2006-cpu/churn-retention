@@ -9,7 +9,11 @@ import joblib
 import numpy as np
 import pandas as pd
 import shap
-from fastapi import FastAPI, HTTPException
+import os
+import secrets
+
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.security import APIKeyHeader
 from pydantic import BaseModel
 
 # ---------- Load models ----------
@@ -20,6 +24,13 @@ explainer = shap.TreeExplainer(best.named_steps["clf"])
 NAMES = [n.split("__", 1)[1] for n in pre.get_feature_names_out()]
 
 app = FastAPI(title="Customer Retention Intelligence API", version="1.0")
+API_KEY = os.environ.get("API_KEY")
+api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+
+
+def require_key(key: str = Depends(api_key_header)):
+    if not API_KEY or not key or not secrets.compare_digest(key, API_KEY):
+        raise HTTPException(status_code=401, detail="Invalid or missing API key")
 
 
 class Customer(BaseModel):
