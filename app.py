@@ -123,7 +123,7 @@ def health():
     return {"status": "ok"}
 
 
-@app.post("/predict")
+@app.post("/predict", dependencies=[Depends(require_key)])
 def predict(customer: Customer):
     df = to_df([customer])
     p = float(cal.predict_proba(df)[0, 1])
@@ -135,7 +135,7 @@ def predict(customer: Customer):
     }
 
 
-@app.post("/recommend")
+@app.post("/recommend", dependencies=[Depends(require_key)])
 def recommend(customer: Customer):
     df = to_df([customer])
     probs = cal.predict_proba(df)[:, 1]
@@ -148,7 +148,7 @@ def recommend(customer: Customer):
     }
 
 
-@app.post("/simulate")
+@app.post("/simulate", dependencies=[Depends(require_key)])
 def simulate(req: SimRequest):
     bad = [k for k in req.changes if k not in COLUMNS]
     if bad:
@@ -165,7 +165,7 @@ def simulate(req: SimRequest):
     }
 
 
-@app.post("/revenue-at-risk")
+@app.post("/revenue-at-risk", dependencies=[Depends(require_key)])
 def revenue_at_risk(customers: List[Customer]):
     df = to_df(customers)
     df["churn_prob"] = cal.predict_proba(df)[:, 1]
