@@ -24,7 +24,7 @@ explainer = shap.TreeExplainer(best.named_steps["clf"])
 NAMES = [n.split("__", 1)[1] for n in pre.get_feature_names_out()]
 
 app = FastAPI(title="Customer Retention Intelligence API", version="1.0")
-API_KEY = os.environ.get("API_KEY")
+API_KEY = (os.environ.get("API_KEY") or "").strip()
 api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 
