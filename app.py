@@ -133,6 +133,22 @@ def predict(customer: Customer):
         "top_reasons": top_reasons(df)[0],
     }
 
+@app.post("/predict-batch")
+def predict_batch(customers: List[Customer]):
+    df = to_df(customers)
+    probabilities = cal.predict_proba(df)[:, 1]
+
+    return [
+        {
+            "churn_probability": round(float(p), 4),
+            "risk_level": risk_level(float(p)),
+            "monthly_revenue_at_risk": round(
+                float(p * customer.MonthlyCharges), 2
+            )
+        }
+        for customer, p in zip(customers, probabilities)
+    ]    
+
 
 @app.post("/recommend", dependencies=[Depends(require_key)])
 def recommend(customer: Customer):
