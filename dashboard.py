@@ -167,21 +167,20 @@ def load():
 
     out = df[["customerID"] + COLUMNS].copy()
 
-    probabilities = cal.predict_proba(out[COLUMNS])[:, 1]
-
-    out["churn_prob"] = probabilities
-    out["risk_level"] = [
-        risk_level(value) for value in probabilities
-    ]
-
-    out["rev_at_risk"] = (
-        probabilities * out["MonthlyCharges"]
+    response = requests.post(
+        "https://customer-retention-api-3lun.onrender.com/predict-batch",
+        json=out[COLUMNS].to_dict(orient="records"),
+        timeout=180
     )
 
+    response.raise_for_status()
+    predictions = pd.DataFrame(response.json())
+
+    out["churn_prob"] = predictions["churn_probability"]
+    out["risk_level"] = predictions["risk_level"]
+    out["rev_at_risk"] = predictions["monthly_revenue_at_risk"]
+
     return out
-
-
-data = load()
 
 
 # --------------------------------------------------
