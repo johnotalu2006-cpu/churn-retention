@@ -121,9 +121,6 @@ def ranked_actions(df: pd.DataFrame, probs: np.ndarray, top: int = 2):
 @app.get("/health")
 def health():
     return {"status": "ok"}
-@app.get("/key-check")
-def key_check():
-    return {"key_set": bool(API_KEY), "key_length": len(API_KEY or "")}
 
 @app.post("/predict", dependencies=[Depends(require_key)])
 def predict(customer: Customer):
