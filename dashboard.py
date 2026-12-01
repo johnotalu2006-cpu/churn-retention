@@ -101,6 +101,7 @@ with tab3:
     st.caption("Estimated impact from the model, not a guaranteed outcome.")
 
 with tab4:
+    st.warning("Public demo. Upload sample or anonymised data only, not real customer records.")
     st.write("Upload a CSV with these columns (customerID is optional): " + ", ".join(COLUMNS))
     st.download_button("Download CSV template", ",".join(["customerID"] + COLUMNS) + "\n",
                        "template.csv", "text/csv")
@@ -133,4 +134,3 @@ with tab4:
                                "scored_customers.csv", "text/csv")
             st.caption("The model was trained on the public IBM Telco dataset. Validate it on your own "
                        "history before using these scores for business decisions.")
-        
