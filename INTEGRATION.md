@@ -13,7 +13,7 @@ Every endpoint except `/health` needs your API key in a request header:
 X-API-Key: YOUR_API_KEY
 ```
 
-Requests with a missing or wrong key return `401`. Keep the key on your server (environment variable or secrets manager). Never put it in website JavaScript, mobile app code or a public repository. If it leaks, generate a new key and update the `API_KEY` environment variable on the host.
+Requests with a missing or wrong key return `401`. Each client can have its own key, so access can be revoked per client without affecting others. Keep the key on your server (environment variable or secrets manager). Never put it in website JavaScript, mobile app code or a public repository. If it leaks, generate a new key and update the `API_KEY` environment variable on the host.
 
 ## Endpoints
 
@@ -51,7 +51,23 @@ Requests with a missing or wrong key return `401`. Keep the key on your server (
 | MonthlyCharges | number | 85.5 |
 | TotalCharges | number | 171.0 |
 
-Allowed values follow the IBM Telco dataset (for example, Contract is "Month-to-month", "One year" or "Two year"). Map your own system's values to these before calling.
+Allowed values are enforced. Anything else returns `422` with the field name.
+
+| Field | Allowed values |
+|---|---|
+| gender | Male, Female |
+| SeniorCitizen | 0, 1 |
+| Partner, Dependents, PhoneService, PaperlessBilling | Yes, No |
+| MultipleLines | Yes, No, No phone service |
+| InternetService | DSL, Fiber optic, No |
+| OnlineSecurity, OnlineBackup, DeviceProtection, TechSupport, StreamingTV, StreamingMovies | Yes, No, No internet service |
+| Contract | Month-to-month, One year, Two year |
+| PaymentMethod | Electronic check, Mailed check, Bank transfer (automatic), Credit card (automatic) |
+| tenure | integer, 0 to 120 |
+| MonthlyCharges | number, 0 to 1000 |
+| TotalCharges | number, 0 or more |
+
+Map your own system's values to these before calling.
 
 ## Example: curl
 
@@ -140,17 +156,21 @@ Risk levels: Low is up to 25%, Medium is 25% to 50%, High is above 50%.
 | Code | Meaning |
 |---|---|
 | 401 | Missing or invalid API key |
-| 422 | Request body is missing a field or has the wrong type (the response names the field) |
-| 500 | Unexpected server error |
+| 413 | `/revenue-at-risk` batch is larger than 5,000 customers |
+| 422 | A field is missing, has the wrong type, or is not an allowed value. The response lists each problem as `{"field": ..., "message": ...}` |
+| 429 | Rate limit exceeded. Wait for the number of seconds in the `Retry-After` header |
+| 500 | Unexpected server error (`{"detail": "Internal server error"}`) |
 
 ## Operational notes
 
 - **Cold starts.** On a free hosting plan the service sleeps after inactivity, and the first request can take up to about 50 seconds. Use a generous timeout and retry once.
 - **Batching.** Use `/revenue-at-risk` with a list for portfolio-level numbers rather than looping over single customers.
-- **Rate limits.** None are enforced yet. Add limits before production use.
+- **Rate limits.** 60 requests per minute per client by default. Larger volumes should use `/revenue-at-risk` batches.
+- **Logging.** Each request is logged with method, path, status, client name and duration. Customer data and API keys are never logged.
 
 ## Important limitations
 
 - The model was trained on the public IBM Telco Customer Churn dataset. Validate it on your own historical data before using scores for business decisions.
 - Recommended actions and simulation results are model estimates based on correlations, not proven causal effects. Test interventions with a controlled experiment.
 - Scores describe a customer's current profile, not a prediction over a specific time window.
+- 
