@@ -112,3 +112,6 @@ uvicorn app:app --reload       # API, docs at http://127.0.0.1:8000/docs
 ## Tech stack
 
 Python, pandas, scikit-learn, XGBoost, SHAP, FastAPI, Streamlit.
+
+## Train on your own data
+python train_any.py customers.csv --target Churn --id CustomerID --revenue MonthlyFee
