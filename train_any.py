@@ -325,7 +325,7 @@ def main():
         col = X[c].fillna(X[c].median())
         if col.nunique() > 1:
             auc = roc_auc_score(y, col)
-            if auc > 0.95 or auc < 0.05:
+            if auc > 0.90 or auc < 0.10:
                 warnings_list.append(f"Column '{c}' predicts churn almost perfectly on its own (AUC {max(auc, 1 - auc):.2f}). "
                                      "It may leak the answer; consider --exclude.")
 
@@ -357,6 +357,9 @@ def main():
 
     proba_te = cal.predict_proba(X_te)[:, 1]
     auc, ap = roc_auc_score(y_te, proba_te), average_precision_score(y_te, proba_te)
+    if auc > 0.97:
+        warnings_list.append(f"Test AUC of {auc:.3f} is unusually high for churn data. Check for columns that "
+                             "reveal the outcome (for example an account status or cancellation field) and re-run with --exclude.")
     rows = []
     for t in sorted(set(list(np.round(np.arange(0.10, 0.71, 0.10), 2)) + [thr])):
         rows.append({"threshold": f"{t:.2f}" + (" (chosen)" if t == thr else ""),
@@ -413,35 +416,4 @@ Generated {meta['trained_at']}
 ## Performance on held-out test customers
 - ROC-AUC: **{auc:.3f}** (cross-validated on training data: {search.best_score_:.3f})
 - Average precision: {ap:.3f} (a random model scores about {pos / n:.3f})
-- Simple logistic regression baseline AUC: {base_auc:.3f}. {verdict}
-- Chosen cutoff: **{thr:.2f}**, picked on training data only (not on the test set). Customers at or above it are High risk, from {thr / 2:.2f} Medium.
-- Calibration check: average predicted churn {proba_te.mean():.1%} vs actual {y_te.mean():.1%}
-
-{md_table(thr_table)}
-
-Lower cutoffs catch more churners but flag more customers who would have stayed. The right cutoff depends on what a retention offer costs compared with a lost customer.
-{rev_note}
-## Top churn drivers ({method})
-{md_table(drivers.head(10).round(4))}
-
-![drivers](drivers.png)
-
-## Limitations
-- Drivers show what the model associates with leaving, not what causes it. Test any intervention with a controlled experiment.
-- The split is random. If the data spans a long period, also check performance on the most recent months.
-- `scored_customers.csv` includes customers the model trained on (marked in `used_in_training`); their scores look more confident than those of new customers.
-- Results reflect this one business's data and may not hold if its customers or pricing change. Retrain regularly.
-
-## Files
-`scored_customers.csv`, `drivers.png`, `model_bundle.joblib` (the trained model), `meta.json`{", `scored_new_customers.csv`" if a.score else ""}
-"""
-    (out / "report.md").write_text(report)
-    print(f"\nTest ROC-AUC {auc:.3f} (logistic baseline {base_auc:.3f}). Chosen cutoff {thr:.2f}.")
-    for w in warnings_list:
-        print("WARNING:", w)
-    print(f"All files are in the folder '{out}'. Start with report.md.")
-
-
-if __name__ == "__main__":
-    # run through the imported module so saved models can be loaded later
-    importlib.import_module(os.path.splitext(os.path.basename(__file__))[0]).main()
+- Simple logistic regression baseline A
